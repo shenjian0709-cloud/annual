@@ -1,0 +1,14 @@
+services:
+  annual-lottery:
+    build: .
+    container_name: annual-lottery
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      - PORT=8080
+      - PUBLIC_PORT=${PORT:-8080}
+      - DATA_DIR=/data
+      - HOST_IP=${HOST_IP:-}
+    volumes:
+      - ./data:/data
