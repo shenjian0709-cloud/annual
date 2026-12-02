@@ -280,7 +280,36 @@
       border-color: var(--gold-300);
       box-shadow: 0 0 0 3px rgba(252, 211, 77, 0.18);
     }
-    .form-input::placeholder { color: rgba(255, 241, 218, 0.38); }
+    .form-input::placeholder, .form-textarea::placeholder { color: rgba(255, 241, 218, 0.38); }
+    .form-textarea {
+      width: 100%;
+      min-height: 120px;
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(252, 211, 77, 0.28);
+      background: rgba(14, 4, 7, 0.65);
+      color: #fff;
+      font-size: 0.86rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      line-height: 1.55;
+      outline: none;
+      resize: vertical;
+    }
+    .form-textarea:focus {
+      border-color: var(--gold-300);
+      box-shadow: 0 0 0 3px rgba(252, 211, 77, 0.18);
+    }
+    .tag-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+    .tag-pill.vip { background: rgba(245, 158, 11, 0.22); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.45); }
+    .tag-pill.batch { background: rgba(56, 189, 248, 0.18); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.38); }
+    .tag-pill.scan { background: rgba(74, 222, 128, 0.16); color: #bbf7d0; border: 1px solid rgba(74, 222, 128, 0.35); }
     .form-hint { font-size: 0.76rem; color: var(--text-muted); }
 
     /* ================= VIEW 1: BIG SCREEN LOTTERY ================= */
@@ -1157,6 +1186,10 @@
             </form>
 
             <div id="checkin-result-area"></div>
+            <div style="margin-top:16px; padding-top:12px; border-top:1px dashed rgba(252,211,77,0.2); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <span style="font-size:0.78rem; color:var(--text-muted);">有大量员工或主桌嘉宾需提前录入？</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-go-admin-import">📥 管理员批量录入/指定桌号入口</button>
+            </div>
           </div>
         </div>
       </section>
@@ -1187,6 +1220,7 @@
           <button class="subtab-btn active" data-subtab="awards">🎁 奖项管理</button>
           <button class="subtab-btn" data-subtab="tables">🪑 桌子与桌号管理</button>
           <button class="subtab-btn" data-subtab="theme">🎨 主页面背景与Logo</button>
+          <button class="subtab-btn" data-subtab="import">📥 预录入与批量导入</button>
           <button class="subtab-btn" data-subtab="data">💾 签到名单与备份</button>
         </div>
 
@@ -1334,6 +1368,51 @@
           </div>
         </div>
 
+        <!-- Admin Subtab 3.5: Pre-assign & Batch Import -->
+        <div id="admin-pane-import" class="admin-pane">
+          <div class="admin-grid-2">
+            <!-- Card A: Single Pre-assign (VIP / Main Table 01) -->
+            <div class="glass-panel admin-card">
+              <div class="panel-title">👑 单人录入 / 指定主桌预留</div>
+              <p class="panel-sub">提前录入领导、嘉宾或指定桌号员工（如主桌 1-01 ~ 1-10）。录入后立即锁定桌号并加入抽奖池；员工现场扫码输入工号时会直接分配到该预设桌号。</p>
+              <form id="admin-single-assign-form" novalidate>
+                <div class="admin-grid-2" style="gap:10px;">
+                  <div class="form-group">
+                    <label class="form-label" for="assign-emp-id">工号 *</label>
+                    <input id="assign-emp-id" class="form-input" type="text" placeholder="如：VIP001 或 E1001" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="assign-emp-name">姓名 *</label>
+                    <input id="assign-emp-name" class="form-input" type="text" placeholder="如：张总" required />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="assign-seat-select">指定桌号 / 座位（可留空随机分配）</label>
+                  <select id="assign-seat-select" class="form-select"></select>
+                  <span class="form-hint">选择具体座位（如 1-01）将锁定该席位；选择「指定某桌随机」会自动分配该桌空位。</span>
+                </div>
+                <button type="submit" class="btn btn-gold" style="width:100%;">+ 录入并加入抽奖池</button>
+              </form>
+            </div>
+
+            <!-- Card B: Batch Text Paste / CSV File Import -->
+            <div class="glass-panel admin-card">
+              <div class="panel-title">📋 批量粘贴 / CSV 文件导入员工</div>
+              <p class="panel-sub">每行一位员工，支持逗号 / Tab / 空格分隔。第三列「桌号」选填：填 <code>1-01</code> 锁定具体座位，填 <code>1</code> 或 <code>01</code> 自动分配到第 1 桌空位，留空则全局随机分配。</p>
+              <div class="form-group">
+                <textarea id="batch-import-textarea" class="form-textarea" placeholder="示例（每行一人，第三列桌号选填）：&#10;E001,王总,1-01&#10;E002,李副总,1-02&#10;E003,陈经理,1&#10;E004,赵小明&#10;E005,刘小红"></textarea>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <button class="btn btn-gold btn-sm" id="btn-run-batch-import">⚡ 执行批量导入</button>
+                <button class="btn btn-ghost btn-sm" id="btn-upload-csv-import">📂 从 CSV/TXT 文件导入</button>
+                <button class="btn btn-ghost btn-sm" id="btn-download-csv-template">⬇️ 下载导入模板 CSV</button>
+                <input type="file" id="file-csv-import-input" class="hidden-input" accept=".csv,.txt,text/csv,text/plain" />
+              </div>
+              <div id="batch-import-report" class="form-hint" style="margin-top:10px; line-height:1.6;"></div>
+            </div>
+          </div>
+        </div>
+
         <!-- Admin Subtab 4: Attendees & Backup -->
         <div id="admin-pane-data" class="admin-pane">
           <div class="glass-panel admin-card">
@@ -1364,7 +1443,7 @@
                     <th>桌号 / 中奖号</th>
                     <th>工号</th>
                     <th>姓名</th>
-                    <th>签到时间</th>
+                    <th>来源 / 签到</th>
                     <th>中奖状态</th>
                     <th>操作</th>
                   </tr>
@@ -2462,7 +2541,17 @@
             <td><strong style="color:var(--gold-300);font-family:monospace;">${escapeHtml(a.seatCode)}</strong></td>
             <td style="font-family:monospace;">${escapeHtml(a.empId)}</td>
             <td>${escapeHtml(a.name)}</td>
-            <td style="color:var(--text-muted);font-size:0.8rem;">${escapeHtml(a.checkedInAt)}</td>
+            <td style="color:var(--text-muted);font-size:0.8rem;">
+              ${a.source === "preassigned"
+                ? (a.scanned
+                    ? `<span class="tag-pill vip">预留·已扫码</span> ${escapeHtml(a.checkedInAt)}`
+                    : `<span class="tag-pill vip">预留桌号</span>`)
+                : a.source === "batch"
+                  ? (a.scanned
+                      ? `<span class="tag-pill batch">导入·已扫码</span> ${escapeHtml(a.checkedInAt)}`
+                      : `<span class="tag-pill batch">批量导入</span>`)
+                  : `<span class="tag-pill scan">扫码签到</span> ${escapeHtml(a.checkedInAt)}`}
+            </td>
             <td>${statusHtml}</td>
             <td>
               <button class="btn btn-danger-ghost btn-sm" data-remove-attendee="${escapeHtml(a.empId)}">删除</button>
@@ -2500,6 +2589,32 @@
       body.innerHTML = sections;
     }
 
+    function renderAdminImportSelect() {
+      const sel = document.getElementById("assign-seat-select");
+      if (!sel) return;
+      const available = getAvailableSeats();
+      // Collect tables with at least 1 available seat
+      const tableCounts = new Map();
+      for (const st of available) {
+        const key = st.table || "自定义";
+        tableCounts.set(key, (tableCounts.get(key) || 0) + 1);
+      }
+      const opts = [`<option value="">🎲 自动随机分配任意空余桌号（剩余 ${available.length} 席）</option>`];
+      for (const [tbl, cnt] of tableCounts.entries()) {
+        const label = /^\d+$/.test(tbl) ? `第 ${tbl} 桌` : `${tbl} 桌`;
+        opts.push(`<option value="TABLE:${escapeHtml(tbl)}">🪑 仅指定「${escapeHtml(label)}」内随机空位（余 ${cnt} 席）</option>`);
+      }
+      if (available.length > 0) {
+        opts.push(`<optgroup label="── 精确锁定具体座位号 ──">`);
+        for (const st of available) {
+          const tLabel = /^\d+$/.test(st.table) ? `第 ${st.table} 桌` : `${st.table} 桌`;
+          opts.push(`<option value="SEAT:${escapeHtml(st.code)}">${escapeHtml(st.code)}（${escapeHtml(tLabel)}）</option>`);
+        }
+        opts.push(`</optgroup>`);
+      }
+      sel.innerHTML = opts.join("");
+    }
+
     function renderAll() {
       applyBranding();
       renderStage();
@@ -2507,6 +2622,7 @@
       renderSeatingMap();
       renderAdminAwards();
       renderAdminTables();
+      renderAdminImportSelect();
       renderAdminAttendees();
     }
 
@@ -2533,11 +2649,22 @@
 
       const resultArea = document.getElementById("checkin-result-area");
 
-      // Unique Employee ID Check
+      // Unique Employee ID Check (also handles pre-assigned VIP / batch-imported employees scanning QR)
       const existing = state.attendees.find(a => a.empId.toUpperCase() === empId);
       if (existing) {
-        showToast(`工号 ${existing.empId} 已登记过，为您找回原桌号 ${existing.seatCode}`, "info");
-        resultArea.innerHTML = renderTicketCard(existing, true);
+        const wasUnscannedPreset = (existing.source === "preassigned" || existing.source === "batch") && !existing.scanned;
+        if (wasUnscannedPreset) {
+          existing.scanned = true;
+          existing.checkedInAt = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+          saveState();
+          renderAll();
+          SoundFX.playTick();
+          showToast(`欢迎 ${existing.name}！已为您分配专属预留桌号 ${existing.seatCode}`, "success");
+          resultArea.innerHTML = renderTicketCard(existing, false, true);
+        } else {
+          showToast(`工号 ${existing.empId} 已登记过，为您找回原桌号 ${existing.seatCode}`, "info");
+          resultArea.innerHTML = renderTicketCard(existing, true, existing.source === "preassigned");
+        }
         return;
       }
 
@@ -2557,7 +2684,9 @@
         name,
         seatCode: chosen.code,
         table: chosen.table,
-        checkedInAt: timeStr
+        checkedInAt: timeStr,
+        source: "scan",
+        scanned: true
       };
 
       state.attendees.push(record);
@@ -2573,15 +2702,18 @@
       idInput.focus();
     }
 
-    function renderTicketCard(rec, isRepeat) {
+    function renderTicketCard(rec, isRepeat, isPreset) {
       const parts = rec.seatCode.split("-");
       const seatExplain = parts.length === 2 && /^\d+$/.test(parts[0])
         ? `第 ${parseInt(parts[0], 10)} 桌 · ${parts[1]} 号座位`
         : `专属席位 ${rec.seatCode}`;
+      const badgeText = isPreset
+        ? (isRepeat ? "您已完成签到 · 专属预留桌号凭证" : "✓ 签到成功 · 专属预留桌号 & 中奖号")
+        : (isRepeat ? "您已完成签到 · 原桌号凭证" : "✓ 签到成功 · 随机桌号 & 中奖号");
       return `
         <div class="ticket-card">
           <div class="ticket-badge ${isRepeat ? "repeat" : ""}">
-            ${isRepeat ? "您已完成签到 · 原桌号凭证" : "✓ 签到成功 · 随机桌号 & 中奖号"}
+            ${badgeText}
           </div>
           <div class="ticket-seat-num">${escapeHtml(rec.seatCode)}</div>
           <div class="ticket-seat-desc">${escapeHtml(seatExplain)}</div>
@@ -3134,6 +3266,181 @@
       showToast("已恢复默认红金背景", "info");
     });
 
+    // Admin: Pre-assign & Batch Import Logic
+    function resolveSeatChoice(spec) {
+      const available = getAvailableSeats();
+      if (available.length === 0) return { error: "当前已无可用空余桌号，请在「桌子与桌号管理」增加桌数或座位" };
+      const raw = (spec || "").trim().toUpperCase();
+      if (!raw) {
+        return { seat: available[Math.floor(Math.random() * available.length)], isExplicit: false };
+      }
+      if (raw.startsWith("SEAT:")) {
+        const code = raw.slice(5);
+        const found = available.find(s => s.code.toUpperCase() === code);
+        return found ? { seat: found, isExplicit: true } : { error: `桌号 ${code} 已被占用或不存在` };
+      }
+      if (raw.startsWith("TABLE:")) {
+        const tbl = raw.slice(6);
+        const pool = available.filter(s => String(s.table).toUpperCase() === tbl);
+        return pool.length > 0
+          ? { seat: pool[Math.floor(Math.random() * pool.length)], isExplicit: true }
+          : { error: `第 ${tbl} 桌已无空位` };
+      }
+      // Match exact seat code (e.g. 1-01, 01-01, VIP-01)
+      const exact = available.find(s => s.code.toUpperCase() === raw);
+      if (exact) return { seat: exact, isExplicit: true };
+      // Match normalized seat code (e.g. "01-01" matching "1-01" or "1-1" matching "1-01")
+      const mSeat = raw.match(/^0*(\d+)-0*(\d+)$/);
+      if (mSeat) {
+        const tNum = String(parseInt(mSeat[1], 10));
+        const sNum = parseInt(mSeat[2], 10);
+        const norm = available.find(s => String(s.table) === tNum && s.seatNum === sNum);
+        if (norm) return { seat: norm, isExplicit: true };
+        return { error: `桌号 ${raw} 已被占用、已禁用或超出范围` };
+      }
+      // Match table number / label (e.g. "1", "01", "1桌", "01桌", "主桌")
+      const tClean = raw.replace(/^(第)/, "").replace(/(桌)$/, "").replace(/^0+(\d+)$/, "$1");
+      const targetTable = tClean === "主" ? "1" : tClean;
+      const tblPool = available.filter(s => String(s.table).toUpperCase() === targetTable);
+      if (tblPool.length > 0) {
+        return { seat: tblPool[0], isExplicit: true }; // Assign sequentially within designated table
+      }
+      return { error: `未找到可用的桌号或空余桌位「${raw}」` };
+    }
+
+    document.getElementById("admin-single-assign-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const idEl = document.getElementById("assign-emp-id");
+      const nameEl = document.getElementById("assign-emp-name");
+      const seatEl = document.getElementById("assign-seat-select");
+      const empId = idEl.value.trim().toUpperCase();
+      const name = nameEl.value.trim();
+
+      if (!empId) { showToast("请输入员工工号", "error"); idEl.focus(); return; }
+      if (!name) { showToast("请输入员工姓名", "error"); nameEl.focus(); return; }
+      if (state.attendees.some(a => a.empId.toUpperCase() === empId)) {
+        showToast(`工号 ${empId} 已存在于名单中（工号必须唯一）`, "error");
+        return;
+      }
+
+      const res = resolveSeatChoice(seatEl.value);
+      if (res.error) { showToast(res.error, "error"); return; }
+
+      state.attendees.push({
+        empId,
+        name,
+        seatCode: res.seat.code,
+        table: res.seat.table,
+        checkedInAt: new Date().toLocaleTimeString("zh-CN", { hour12: false }),
+        source: res.isExplicit ? "preassigned" : "batch",
+        scanned: false
+      });
+      saveState();
+      renderAll();
+      showToast(`已录入 ${name} (${empId}) → 锁定桌号 ${res.seat.code}，已加入抽奖池`, "success");
+      idEl.value = "";
+      nameEl.value = "";
+      idEl.focus();
+    });
+
+    function runBatchImportText(rawText) {
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length === 0) {
+        showToast("请先粘贴或选择要导入的员工名单", "error");
+        return;
+      }
+      let added = 0;
+      let skippedDup = 0;
+      const errors = [];
+      const nowStr = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].replace(/^\uFEFF/, "");
+        // Split by comma, Chinese comma, tab, or multiple spaces
+        const cols = line.split(/[,，\t]+|\s{2,}|\s+/).map(c => c.replace(/^["']|["']$/g, "").trim()).filter(Boolean);
+        if (cols.length < 2) {
+          errors.push(`第 ${i + 1} 行格式不足两列（需包含工号和姓名）：${line}`);
+          continue;
+        }
+        // Skip header row if detected
+        if (i === 0 && (cols[0].includes("工号") || cols[0].toLowerCase() === "empid" || cols[0].toLowerCase() === "id")) {
+          continue;
+        }
+        const empId = cols[0].toUpperCase();
+        const name = cols[1];
+        const seatSpec = cols[2] || "";
+
+        if (state.attendees.some(a => a.empId.toUpperCase() === empId)) {
+          skippedDup++;
+          continue;
+        }
+
+        const res = resolveSeatChoice(seatSpec);
+        if (res.error) {
+          errors.push(`第 ${i + 1} 行 (${empId} ${name})：${res.error}`);
+          continue;
+        }
+
+        state.attendees.push({
+          empId,
+          name,
+          seatCode: res.seat.code,
+          table: res.seat.table,
+          checkedInAt: nowStr,
+          source: res.isExplicit ? "preassigned" : "batch",
+          scanned: false
+        });
+        added++;
+      }
+
+      if (added > 0) {
+        saveState();
+        renderAll();
+      }
+
+      const reportEl = document.getElementById("batch-import-report");
+      const summary = `导入完成：成功录入 ${added} 人（已直接加入抽奖池）${skippedDup ? `，跳过重复工号 ${skippedDup} 人` : ""}${errors.length ? `，失败 ${errors.length} 行` : ""}。`;
+      reportEl.innerHTML = `<strong style="color:${added > 0 ? "#86efac" : "#fde68a"};">${escapeHtml(summary)}</strong>` +
+        (errors.length ? `<br/><span style="color:#fca5a5;">${errors.slice(0, 5).map(escapeHtml).join("<br/>")}${errors.length > 5 ? `<br/>...另有 ${errors.length - 5} 条错误` : ""}</span>` : "");
+      showToast(summary, added > 0 ? "success" : "info");
+    }
+
+    document.getElementById("btn-run-batch-import").addEventListener("click", () => {
+      runBatchImportText(document.getElementById("batch-import-textarea").value);
+    });
+
+    document.getElementById("btn-upload-csv-import").addEventListener("click", () => {
+      document.getElementById("file-csv-import-input").click();
+    });
+    document.getElementById("file-csv-import-input").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById("batch-import-textarea").value = reader.result;
+        runBatchImportText(reader.result);
+      };
+      reader.readAsText(file, "UTF-8");
+      e.target.value = "";
+    });
+
+    document.getElementById("btn-download-csv-template").addEventListener("click", () => {
+      const tpl = "\uFEFF工号,姓名,指定桌号(选填：如1-01或填1代表第1桌，留空随机)\n" +
+        "VIP001,王总,1-01\n" +
+        "VIP002,李副总,1-02\n" +
+        "E1001,张经理,1\n" +
+        "E1002,陈小明,\n" +
+        "E1003,刘小红,\n";
+      downloadTextFile("年会员工批量导入模板.csv", tpl, "text/csv;charset=utf-8");
+      showToast("已下载标准 CSV 导入模板", "success");
+    });
+
+    document.getElementById("btn-go-admin-import").addEventListener("click", () => {
+      switchView("admin");
+      document.querySelectorAll(".subtab-btn").forEach(b => b.classList.toggle("active", b.dataset.subtab === "import"));
+      document.querySelectorAll(".admin-pane").forEach(p => p.classList.toggle("active", p.id === "admin-pane-import"));
+    });
+
     // Admin: Attendees & JSON Backup
     document.getElementById("btn-seed-demo").addEventListener("click", seedDemoAttendees);
     document.getElementById("admin-attendee-search").addEventListener("input", renderAdminAttendees);
@@ -3214,7 +3521,7 @@
     renderAll();
     handleHash();
 
-    /* === LAN SERVER AUTO-SYNC (Active when served via server.ps1 or server.py) === */
+    /* === LAN SERVER AUTO-SYNC (Active when served via server.py or server.ps1) === */
     if (window.location.protocol === "http:" || window.location.protocol === "https:") {
       const origSaveState = saveState;
       saveState = function () {
@@ -3250,13 +3557,14 @@
           const autoUrl = json.lanCheckinUrl || "";
           if (json.state && Array.isArray(json.state.awards)) {
             if (!isRolling) {
-              const prevCount = state.attendees.length;
+              const prevSig = `${state.attendees.length}:${state.attendees.filter(a => a.scanned).length}`;
+              const nextSig = `${json.state.attendees.length}:${json.state.attendees.filter(a => a.scanned).length}`;
               state = json.state;
               if (autoUrl && (!state.branding.customQrUrl || isUnreachableForPhone(state.branding.customQrUrl))) {
                 state.branding.customQrUrl = autoUrl;
               }
               origSaveState();
-              if (isInit || state.attendees.length !== prevCount) renderAll();
+              if (isInit || prevSig !== nextSig) renderAll();
             }
           } else if (isInit) {
             if (autoUrl && (!state.branding.customQrUrl || isUnreachableForPhone(state.branding.customQrUrl))) {
@@ -3288,9 +3596,13 @@
           if (!data.ok) { showToast(data.error || "签到失败", "error"); return; }
           if (data.state) { state = data.state; origSaveState(); renderAll(); }
           const resultArea = document.getElementById("checkin-result-area");
-          resultArea.innerHTML = renderTicketCard(data.record, !!data.repeat);
+          resultArea.innerHTML = renderTicketCard(data.record, !!data.repeat, !!data.preset);
           if (data.repeat) {
             showToast(`工号 ${data.record.empId} 已登记过，为您找回原桌号 ${data.record.seatCode}`, "info");
+          } else if (data.preset) {
+            SoundFX.playTick();
+            showToast(`欢迎 ${data.record.name}！已为您分配专属预留桌号 ${data.record.seatCode}`, "success");
+            idInput.value = ""; nameInput.value = ""; idInput.focus();
           } else {
             SoundFX.playTick();
             showToast(`签到成功！已分配桌号 ${data.record.seatCode}`, "success");

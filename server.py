@@ -142,7 +142,15 @@ class GalaHandler(BaseHTTPRequestHandler):
                 attendees = data.setdefault("attendees", [])
                 for existing in attendees:
                     if str(existing.get("empId", "")).upper() == emp_id:
-                        self._send_json({"ok": True, "repeat": True, "record": existing, "state": data})
+                        src_type = existing.get("source", "scan")
+                        is_preset = src_type in ("preassigned", "batch")
+                        if is_preset and not existing.get("scanned"):
+                            existing["scanned"] = True
+                            existing["checkedInAt"] = datetime.now().strftime("%H:%M:%S")
+                            save_data(data)
+                            self._send_json({"ok": True, "repeat": False, "preset": True, "record": existing, "state": data})
+                            return
+                        self._send_json({"ok": True, "repeat": True, "preset": is_preset, "record": existing, "state": data})
                         return
 
                 occupied = {a.get("seatCode") for a in attendees}
@@ -157,7 +165,9 @@ class GalaHandler(BaseHTTPRequestHandler):
                     "name": name,
                     "seatCode": chosen["code"],
                     "table": chosen.get("table", ""),
-                    "checkedInAt": datetime.now().strftime("%H:%M:%S")
+                    "checkedInAt": datetime.now().strftime("%H:%M:%S"),
+                    "source": "scan",
+                    "scanned": True
                 }
                 attendees.append(rec)
                 save_data(data)
